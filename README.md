@@ -1,6 +1,13 @@
 # Activity Booking System
 
-Local prototype for a client appointment and activity management assessment. Clients book on the mainsite. Staff manage activities and book on behalf of clients in the CMS.
+Local prototype for a client appointment and activity management assessment. Clients book activities on the mainsite. Staff manage activities and book on behalf of clients in the CMS.
+
+The app runs locally with synthetic data only. It does not need paid services or production credentials.
+
+## Requirements
+
+- Node.js 20 or later
+- npm
 
 ## Setup
 
@@ -12,18 +19,50 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). If that port is taken, use the URL printed by `next dev`.
 
-The app also seeds an empty database on first request, so `npm run seed` is optional after install.
+`npm run seed` writes the SQLite file at `data/app.db`. The app also seeds an empty database on first request, so seeding is optional after install.
+
+To reset demo data, stop the server, delete `data/app.db`, then run `npm run seed` again.
+
+Optional environment variables:
+
+| Variable | Purpose |
+| --- | --- |
+| `SESSION_SECRET` | HMAC secret for the session cookie. If unset, a local demo secret is used. |
+| `SQLITE_PATH` | Override the SQLite file path. Tests use `:memory:`. |
 
 ## Demo accounts
 
-| Role | Email | Password |
-| --- | --- | --- |
-| Staff | `staff@example.com` | `password123` |
-| Client | `alice@example.com` | `password123` |
-| Client | `bob@example.com` | `password123` |
+All accounts use synthetic data. Password for every account: `password123`.
 
-Client login: `/login`  
-Staff login: `/staff/login`
+| Role | Name | Email | Login |
+| --- | --- | --- | --- |
+| Staff | Staff User | `staff@example.com` | `/staff/login` |
+| Client | Alice Chen | `alice@example.com` | `/login` |
+| Client | Bob Lee | `bob@example.com` | `/login` |
+
+Seeded activities:
+
+- **Morning Yoga** — two days from today, 10:00–11:00, capacity 2
+- **Midday Swim** — two days from today, 11:00–12:00, capacity 4 (adjacent to yoga, so both can be booked)
+- **Past Workshop** — yesterday, 09:00–10:00, capacity 5 (already started)
+
+`/` sends a logged-in client to `/activities` and a guest to `/login`. `/staff` sends a logged-in staff user to `/staff/activities` and a guest to `/staff/login`. Logout is available on both surfaces.
+
+## What you can do
+
+**Clients**
+
+- Log in
+- View activities with date, start/end time, and remaining capacity
+- Book or cancel an activity
+- View personal booking history, including cancelled bookings
+
+**Staff**
+
+- Log in
+- Create and edit activities (title, optional description, date, start/end time, capacity)
+- View bookings for each activity
+- Book or cancel on behalf of a client
 
 ## Tests
 
@@ -31,46 +70,88 @@ Staff login: `/staff/login`
 npm test
 ```
 
-Latest result:
+Latest result (`vitest run`, 21 Dec 2026):
 
 ```
  Test Files  6 passed (6)
       Tests  23 passed (23)
 ```
 
-Covered rules include capacity, duplicate active bookings, overlapping times, adjacent slots, start-time lock, rebooking after cancel, client privacy, staff-on-behalf rules, and activity edit constraints.
+Covered rules:
+
+- Full activity is rejected
+- Duplicate active booking is rejected
+- Overlapping active booking is rejected
+- Adjacent slots are allowed
+- Booking or cancellation after start is rejected
+- Rebooking after cancellation is allowed
+- Client cannot cancel another client's booking
+- Client history does not include another client's bookings
+- Staff booking on behalf of a client still follows capacity rules
+- Staff-created booking records the staff user as creator and the client as owner
+- Capacity cannot drop below current active bookings
+- Activity time edit that would overlap a booked client's other activity is rejected
+- Activity start time must be before end time
+- Session tokens round-trip and reject tampering
+- Seed creates staff, two clients, and a started activity
 
 ## Architecture
 
 One Next.js App Router project with two surfaces:
 
 - Client mainsite: `/login`, `/activities`, `/bookings`
-- Staff CMS: `/staff/login`, `/staff/activities`, `/staff/activities/[id]`
+- Staff CMS: `/staff/login`, `/staff/activities`, `/staff/activities/[id]`, `/staff/activities/new`
 
-Server Actions authenticate and authorise, then call a shared domain layer in `lib/`. SQLite stores users, activities, and bookings in `data/app.db`. Remaining capacity is calculated from active bookings. `proxy.ts` only does optimistic redirects; pages and actions still check the session.
+Request flow:
+
+1. Pages render the UI and submit forms.
+2. Server Actions in `app/actions/` read the session, check role, validate input, then call domain logic.
+3. Domain modules in `lib/` enforce booking and activity rules and write to SQLite.
+
+`proxy.ts` only does optimistic redirects. Pages and actions still check the session. Hidden buttons are not treated as a security control.
+
+Data is stored in `data/app.db`:
+
+- `users` — name, email, password hash, role (`client` or `staff`)
+- `activities` — title, description, date, start/end time, capacity
+- `bookings` — activity, client, status, `created_by` / `created_at`, `cancelled_by` / `cancelled_at`
+
+Remaining capacity is `capacity` minus the count of active bookings. It is calculated on read and is not stored as its own column.
+
+Passwords are hashed with Node `scrypt`. The session is an HTTP-only cookie signed with HMAC-SHA256.
 
 ## Stack rationale
 
-- Next.js + TypeScript keep UI, server actions, and authorisation in one local app.
-- SQLite gives persistent storage with no paid service or production credentials.
-- Tailwind keeps the UI responsive without a component library.
-- Vitest covers the booking rules without needing a browser.
+The assessment asks for persistent storage, a responsive web UI, authentication, server-side authorisation, validation, tests, and a local run with no paid services. The stack is chosen to meet those constraints inside the time box.
+
+- **Next.js + TypeScript** keep the UI, Server Actions, and authorisation in one local app. Client and staff routes live in the same project, so there is no separate API service to deploy for the demo.
+- **Server Actions** keep mutations on the server. Login, booking, cancellation, and activity edits all re-check the session before touching data.
+- **SQLite (`better-sqlite3`)** gives persistent relational storage in a local file. Reviewers do not need PostgreSQL, Docker, or a cloud database. Foreign keys and `CHECK` constraints fit users, activities, and bookings. Tests switch the same schema to in-memory SQLite.
+- **Tailwind CSS** keeps the UI usable on desktop and mobile without a component library.
+- **Vitest** covers the booking rules without a browser.
+
+This is a prototype stack. SQLite is enough for a local demo; a multi-user deployment would move to a server database.
 
 ## Assumptions
+
+Unspecified behaviour is resolved as follows:
 
 - No registration, password reset, or profile editing. Demo accounts are seeded.
 - Activity title is required. Description is optional.
 - Activities cannot be deleted.
-- A client can book or cancel only before the activity starts.
+- A client can book or cancel only before the activity starts. Clients can still view started activities.
 - Full activities are rejected. There is no waitlist.
 - Adjacent slots are allowed. Overlap is checked per client in `Asia/Hong_Kong`.
 - Each activity is a single date.
-- Cancelling an active booking frees the slot and allows rebooking.
+- Cancelling an active booking frees the slot and allows rebooking if the other rules still pass.
 - Staff capacity cannot drop below current active bookings.
 - Staff date/time edits are rejected if they would overlap another active booking for an already booked client.
+- Staff can edit activities that have already started. Booking rules still use the activity start time.
 - Staff booking lists show client name and email.
 - When staff act for a client, the booking belongs to the client and the staff user is recorded as creator or canceller.
 - Client history shows active and cancelled bookings.
+- Client sessions cannot enter `/staff/*`. Staff sessions do not use the client booking pages.
+- The same booking rules apply to staff acting on behalf of clients.
 
 ## AI usage
 
@@ -94,8 +175,17 @@ About 2 hours, including requirement clarification, design, implementation, test
 
 ## Limitations and next steps
 
+Known limitations:
+
 - No client self-registration
 - No activity deletion, waitlist, search, pagination, payments, or notifications
 - Session signing uses a local demo secret unless `SESSION_SECRET` is set
 - SQLite is a local file, which is enough for this prototype
-- Next steps: registration, audit views, stronger session secrets, and end-to-end tests
+- Tests cover domain rules; UI flows were checked manually
+
+Recommended next steps:
+
+- Client self-registration
+- Audit views for who created or cancelled each booking
+- Stronger session secrets and production cookie settings
+- End-to-end tests for the client and staff flows
