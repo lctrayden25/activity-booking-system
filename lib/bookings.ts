@@ -113,9 +113,11 @@ export function listClientBookings(clientId: number) {
   return getDb()
     .prepare(
       `SELECT b.id, b.status, b.created_at, b.cancelled_at,
-              a.title, a.date, a.start_time, a.end_time
+              a.title, a.date, a.start_time, a.end_time, 
+              u.name AS cancelled_by_name, u.role AS cancelled_by_role
        FROM bookings b
        JOIN activities a ON a.id = b.activity_id
+       JOIN users u ON u.id = b.cancelled_by
        WHERE b.client_id = ?
        ORDER BY a.date, a.start_time`,
     )

@@ -14,6 +14,10 @@ type ClientBookingRow = {
   date: string;
   start_time: string;
   end_time: string;
+  // cancelled_by: number;
+  cancelled_by_name: string;
+  cancelled_by_role: "client" | "staff";
+  cancelled_at: string;
 };
 
 export default async function BookingsPage() {
@@ -22,6 +26,13 @@ export default async function BookingsPage() {
   const session = await getSession();
   if (!session || session.role !== "client") redirect("/login");
   const bookings = listClientBookings(session.id) as ClientBookingRow[];
+
+  const cancelledByText = (booking: ClientBookingRow) => {
+    if (booking.status === "active") return "Active";
+    if (booking.cancelled_by_role === "client") return "Cancelled";
+    if (booking.cancelled_by_role === "staff") return `Cancelled by ${booking.cancelled_by_name}`;
+    return "Cancelled";
+  }
 
   return (
     <>
@@ -44,13 +55,12 @@ export default async function BookingsPage() {
                 </p>
               </div>
               <span
-                className={`badge ${
-                  booking.status === "active"
-                    ? "bg-teal-50 text-teal-800"
-                    : "bg-stone-200 text-stone-600"
-                }`}
+                className={`badge ${booking.status === "active"
+                  ? "bg-teal-50 text-teal-800"
+                  : "bg-stone-200 text-stone-600"
+                  }`}
               >
-                {booking.status}
+                {cancelledByText(booking)}
               </span>
             </div>
             {booking.status === "active" && !hasActivityStarted(booking.date, booking.start_time) ? (

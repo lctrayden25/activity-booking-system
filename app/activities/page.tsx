@@ -12,6 +12,7 @@ export default async function ActivitiesPage() {
   const session = await getSession();
   if (!session || session.role !== "client") redirect("/login");
   const activities = listActivitiesWithCapacity();
+  console.log({ activities });
 
   return (
     <>
