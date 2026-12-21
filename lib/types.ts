@@ -39,4 +39,5 @@ export type SessionUser = {
 
 export type ActionState = {
   error: string;
+  success?: boolean;
 };

@@ -15,7 +15,7 @@ export async function bookActivity(_prev: ActionState, formData: FormData): Prom
   if (!result.ok) return { error: result.error };
   revalidatePath("/activities");
   revalidatePath("/bookings");
-  return { error: "" };
+  return { error: "", success: true };
 }
 
 export async function cancelOwnBooking(_prev: ActionState, formData: FormData): Promise<ActionState> {

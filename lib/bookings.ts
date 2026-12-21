@@ -117,7 +117,7 @@ export function listClientBookings(clientId: number) {
               u.name AS cancelled_by_name, u.role AS cancelled_by_role
        FROM bookings b
        JOIN activities a ON a.id = b.activity_id
-       JOIN users u ON u.id = b.cancelled_by
+       LEFT JOIN users u ON u.id = b.cancelled_by
        WHERE b.client_id = ?
        ORDER BY a.date, a.start_time`,
     )

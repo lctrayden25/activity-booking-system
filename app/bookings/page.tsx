@@ -15,9 +15,9 @@ type ClientBookingRow = {
   start_time: string;
   end_time: string;
   // cancelled_by: number;
-  cancelled_by_name: string;
-  cancelled_by_role: "client" | "staff";
-  cancelled_at: string;
+  cancelled_by_name: string | null;
+  cancelled_by_role: "client" | "staff" | null;
+  cancelled_at: string | null;
 };
 
 export default async function BookingsPage() {

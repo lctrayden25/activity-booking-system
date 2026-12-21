@@ -66,7 +66,7 @@ export async function staffBookForClient(
   if (!result.ok) return { error: result.error };
   revalidatePath(`/staff/activities/${activityId}`);
   revalidatePath("/staff/activities");
-  return { error: "" };
+  return { error: "", success: true };
 }
 
 export async function staffCancelBooking(

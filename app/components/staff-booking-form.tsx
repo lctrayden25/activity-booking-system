@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 import { staffBookForClient } from "@/app/actions/activities";
+import { useToast } from "@/app/components/toast";
+import type { ActionState } from "@/lib/types";
 
 export function StaffBookingForm({
   activityId,
@@ -10,7 +12,15 @@ export function StaffBookingForm({
   activityId: number;
   clients: Array<{ id: number; name: string; email: string }>;
 }) {
-  const [state, action, pending] = useActionState(staffBookForClient, { error: "" });
+  const { showToast } = useToast();
+  const [state, action, pending] = useActionState(
+    async (prev: ActionState, formData: FormData) => {
+      const result = await staffBookForClient(prev, formData);
+      if (result.success) showToast("Booking successful");
+      return result;
+    },
+    { error: "" },
+  );
   return (
     <form action={action} className="card flex flex-col gap-4 p-5">
       <input type="hidden" name="activityId" value={activityId} />

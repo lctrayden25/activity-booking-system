@@ -88,3 +88,18 @@ body {
   font-size: 0.75rem;
   font-weight: 600;
 }
+
+.toast {
+  position: fixed;
+  top: 1.25rem;
+  left: 50%;
+  z-index: 50;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #115e59;
+  color: white;
+  padding: 0.75rem 1.1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 12px 30px rgba(17, 94, 89, 0.25);
+}
