@@ -25,20 +25,20 @@ To reset demo data, stop the server, delete `data/app.db`, then run `npm run see
 
 Optional environment variables:
 
-| Variable | Purpose |
-| --- | --- |
+| Variable         | Purpose                                                                    |
+| ---------------- | -------------------------------------------------------------------------- |
 | `SESSION_SECRET` | HMAC secret for the session cookie. If unset, a local demo secret is used. |
-| `SQLITE_PATH` | Override the SQLite file path. Tests use `:memory:`. |
+| `SQLITE_PATH`    | Override the SQLite file path. Tests use `:memory:`.                       |
 
 ## Demo accounts
 
 All accounts use synthetic data. Password for every account: `password123`.
 
-| Role | Name | Email | Login |
-| --- | --- | --- | --- |
-| Staff | Staff User | `staff@example.com` | `/staff/login` |
-| Client | Alice Chen | `alice@example.com` | `/login` |
-| Client | Bob Lee | `bob@example.com` | `/login` |
+| Role   | Name       | Email               | Login          |
+| ------ | ---------- | ------------------- | -------------- |
+| Staff  | Staff User | `staff@example.com` | `/staff/login` |
+| Client | Alice Chen | `alice@example.com` | `/login`       |
+| Client | Bob Lee    | `bob@example.com`   | `/login`       |
 
 Seeded activities:
 
@@ -126,7 +126,7 @@ The assessment asks for persistent storage, a responsive web UI, authentication,
 
 - **Next.js + TypeScript** keep the UI, Server Actions, and authorisation in one local app. Client and staff routes live in the same project, so there is no separate API service to deploy for the demo.
 - **Server Actions** keep mutations on the server. Login, booking, cancellation, and activity edits all re-check the session before touching data.
-- **SQLite (`better-sqlite3`)** gives persistent relational storage in a local file. Reviewers do not need PostgreSQL, Docker, or a cloud database. Foreign keys and `CHECK` constraints fit users, activities, and bookings. Tests switch the same schema to in-memory SQLite.
+- **SQLite (**`better-sqlite3`**)** gives persistent relational storage in a local file. Reviewers do not need PostgreSQL, Docker, or a cloud database. Foreign keys and `CHECK` constraints fit users, activities, and bookings. Tests switch the same schema to in-memory SQLite.
 - **Tailwind CSS** keeps the UI usable on desktop and mobile without a component library.
 - **Vitest** covers the booking rules without a browser.
 
@@ -189,3 +189,4 @@ Recommended next steps:
 - Audit views for who created or cancelled each booking
 - Stronger session secrets and production cookie settings
 - End-to-end tests for the client and staff flows
+- Listing pagination to improve performance if data keep growing
