@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { createActivity, updateActivity } from "@/lib/activities";
 import { cancelBooking, createBooking } from "@/lib/bookings";
 import { ensureReady } from "@/lib/seed";
@@ -33,7 +32,9 @@ export async function createActivityAction(
   if (!(await requireStaff())) return { error: "Forbidden" };
   const result = createActivity(readActivityForm(formData));
   if (!result.ok) return { error: result.error };
-  redirect(`/staff/activities/${result.activityId}`);
+  revalidatePath("/staff/activities");
+  revalidatePath(`/staff/activities/${result.activityId}`);
+  return { error: "", success: true, activityId: result.activityId };
 }
 
 export async function updateActivityAction(
@@ -47,7 +48,7 @@ export async function updateActivityAction(
   if (!result.ok) return { error: result.error };
   revalidatePath("/staff/activities");
   revalidatePath(`/staff/activities/${activityId}`);
-  return { error: "" };
+  return { error: "", success: true };
 }
 
 export async function staffBookForClient(

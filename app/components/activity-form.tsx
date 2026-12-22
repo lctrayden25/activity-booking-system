@@ -1,6 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState } from "react";
+import { useToast } from "@/app/components/toast";
 import type { ActionState } from "@/lib/types";
 import type { Activity } from "@/lib/types";
 
@@ -13,7 +15,21 @@ export function ActivityForm({
   activity?: Activity;
   submitLabel: string;
 }) {
-  const [state, formAction, pending] = useActionState(action, { error: "" });
+  const { showToast } = useToast();
+  const router = useRouter();
+  const [state, formAction, pending] = useActionState(
+    async (prev: ActionState, formData: FormData) => {
+      const result = await action(prev, formData);
+      if (result.success) {
+        showToast(activity ? "Activity updated" : "Activity created");
+        if (!activity && result.activityId) {
+          router.push(`/staff/activities/${result.activityId}`);
+        }
+      }
+      return result;
+    },
+    { error: "" },
+  );
   return (
     <form action={formAction} className="card flex flex-col gap-4 p-5">
       {activity ? <input type="hidden" name="activityId" value={activity.id} /> : null}
