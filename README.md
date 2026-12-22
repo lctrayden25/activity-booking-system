@@ -19,6 +19,35 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). If that port is taken, use the URL printed by `next dev`.
 
+### Run on a phone
+
+The phone and the computer must be on the same Wi-Fi. Keep `npm run dev` running, then open the computer's LAN address on the phone. Do not use `localhost` on the phone.
+
+Find the computer IP:
+
+```bash
+# macOS
+ipconfig getifaddr en0
+
+# Linux
+hostname -I
+
+# Windows
+ipconfig
+```
+
+On macOS, if `en0` has no address, try `en1`. Use the IPv4 address from that command.
+
+Next.js blocks phone requests to development CSS and JavaScript unless that IP is allowed. Add your IP to `allowedDevOrigins` in `next.config.ts`, using the hostname only:
+
+```ts
+allowedDevOrigins: ["<your-ip>"],
+```
+
+Restart `npm run dev`, then open `http://<your-ip>:3000` on the phone. Replace `<your-ip>` with the address from the command above. If the OS asks whether Node can accept incoming connections, allow it.
+
+`npm run build` and `npm start` do not need `allowedDevOrigins`. The phone still uses the same LAN URL.
+
 `npm run seed` writes the SQLite file at `data/app.db`. WAL mode also creates `data/app.db-wal` and `data/app.db-shm`. The app also seeds an empty database on first request, so seeding is optional after install.
 
 To reset demo data, stop the server, delete `data/app.db`, `data/app.db-wal`, and `data/app.db-shm`, then run `npm run seed` again.

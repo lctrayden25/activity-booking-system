@@ -16,6 +16,7 @@ const securityHeaders = [
 ]
 
 const nextConfig: NextConfig = {
+  // allowedDevOrigins: [],
   headers: async () => {
     return [
       {
