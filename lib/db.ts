@@ -51,7 +51,14 @@ export function getDb(): Database.Database {
       cancelled_by INTEGER REFERENCES users(id),
       cancelled_at TEXT
     );
+
+    CREATE UNIQUE INDEX IF NOT EXISTS bookings_one_active_per_client
+      ON bookings (activity_id, client_id)
+      WHERE status = 'active';
   `);
+
+  // <CREATE UNIQUE INDEX IF NOT EXISTS bookings_one_active_per_client> add duplicate checking on database level
+
   return db;
 }
 
