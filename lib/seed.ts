@@ -23,7 +23,7 @@ export function seedDatabase() {
   insertActivity.run({
     title: "Morning Yoga",
     description: "Beginner session",
-    date: addDays(today, 2),
+    date: addDays(today, 10), // in case activity is end when you test the app, edit the date to a future date
     startTime: "10:00",
     endTime: "11:00",
     capacity: 2,
@@ -31,7 +31,7 @@ export function seedDatabase() {
   insertActivity.run({
     title: "Midday Swim",
     description: null,
-    date: addDays(today, 2),
+    date: addDays(today, 10),
     startTime: "11:00",
     endTime: "12:00",
     capacity: 4,

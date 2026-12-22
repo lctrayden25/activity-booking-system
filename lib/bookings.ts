@@ -70,7 +70,7 @@ export function createBooking(input: {
     return { ok: true as const, bookingId: Number(inserted.lastInsertRowid) };
   });
 
-  return run();
+  return run.immediate();
 }
 
 export function cancelBooking(input: {
