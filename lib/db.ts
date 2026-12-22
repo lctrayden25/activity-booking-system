@@ -24,6 +24,7 @@ export function getDb(): Database.Database {
   }
   db = new Database(dbPath);
   db.pragma("foreign_keys = ON");
+  db.pragma('journal_mode = WAL');
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
