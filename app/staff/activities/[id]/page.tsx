@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { updateActivityAction } from "@/app/actions/activities";
@@ -39,6 +40,9 @@ export default async function StaffActivityDetailPage({
     <>
       <StaffNav />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
+        <Link className="w-fit text-sm font-medium text-stone-600 hover:text-stone-900" href="/staff/activities">
+          ← Back
+        </Link>
         <div>
           <p className="text-sm font-medium text-teal-800">
             {activity.date} · {activity.startTime}-{activity.endTime}
