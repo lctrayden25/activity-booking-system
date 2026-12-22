@@ -82,37 +82,42 @@ export function updateActivity(
     capacity: number;
   },
 ): { ok: true } | { ok: false; error: string } {
-  const current = getActivityById(id);
-  if (!current) return { ok: false, error: "Activity not found" };
   const error = validateActivityInput(input);
   if (error) return { ok: false, error };
 
-  const activeCount = (
-    getDb()
-      .prepare("SELECT COUNT(*) AS count FROM bookings WHERE activity_id = ? AND status = 'active'")
-      .get(id) as { count: number }
-  ).count;
-  if (input.capacity < activeCount) {
-    return { ok: false, error: "Capacity cannot be lower than current bookings" };
-  }
+  const db = getDb();
+  const run = db.transaction(() => {
+    const current = getActivityById(id);
+    if (!current) return { ok: false as const, error: "Activity not found" };
 
-  const timeChanged =
-    current.date !== input.date ||
-    current.startTime !== input.startTime ||
-    current.endTime !== input.endTime;
-  if (timeChanged && wouldOverlapBookedClients(id, input)) {
-    return { ok: false, error: "This change would overlap an existing client booking" };
-  }
+    const activeCount = (
+      db
+        .prepare("SELECT COUNT(*) AS count FROM bookings WHERE activity_id = ? AND status = 'active'")
+        .get(id) as { count: number }
+    ).count;
+    if (input.capacity < activeCount) {
+      return { ok: false as const, error: "Capacity cannot be lower than current bookings" };
+    }
 
-  getDb()
-    .prepare(
+    const timeChanged =
+      current.date !== input.date ||
+      current.startTime !== input.startTime ||
+      current.endTime !== input.endTime;
+    if (timeChanged && wouldOverlapBookedClients(id, input)) {
+      return { ok: false as const, error: "This change would overlap an existing client booking" };
+    }
+
+    db.prepare(
       `UPDATE activities
        SET title = @title, description = @description, date = @date,
            start_time = @startTime, end_time = @endTime, capacity = @capacity
        WHERE id = @id`,
-    )
-    .run({ id, ...input });
-  return { ok: true };
+    ).run({ id, ...input });
+
+    return { ok: true as const };
+  });
+
+  return run.immediate();
 }
 
 function validateActivityInput(input: {

@@ -79,34 +79,48 @@ export function cancelBooking(input: {
   now?: Date;
 }): { ok: true } | { ok: false; error: string } {
   const now = input.now ?? new Date();
-  const actor = getUserById(input.actorId);
-  if (!actor) return { ok: false, error: "Forbidden" };
+  const db = getDb();
 
-  const booking = getDb()
-    .prepare("SELECT id, activity_id, client_id, status FROM bookings WHERE id = ?")
-    .get(input.bookingId) as
-    | { id: number; activity_id: number; client_id: number; status: BookingStatus }
-    | undefined;
-  if (!booking || booking.status !== "active") return { ok: false, error: "Booking not found" };
-  if (actor.role === "client" && actor.id !== booking.client_id) {
-    return { ok: false, error: "Forbidden" };
-  }
-  if (actor.role !== "client" && actor.role !== "staff") return { ok: false, error: "Forbidden" };
+  const run = db.transaction(() => {
+    const actor = getUserById(input.actorId);
+    if (!actor) return { ok: false as const, error: "Forbidden" };
 
-  const activity = getActivityById(booking.activity_id);
-  if (!activity) return { ok: false, error: "Booking not found" };
-  if (hasActivityStarted(activity.date, activity.startTime, now)) {
-    return { ok: false, error: "Activity has already started" };
-  }
+    const booking = db
+      .prepare("SELECT id, activity_id, client_id, status FROM bookings WHERE id = ?")
+      .get(input.bookingId) as
+      | { id: number; activity_id: number; client_id: number; status: BookingStatus }
+      | undefined;
+    if (!booking || booking.status !== "active") {
+      return { ok: false as const, error: "Booking not found" };
+    }
+    if (actor.role === "client" && actor.id !== booking.client_id) {
+      return { ok: false as const, error: "Forbidden" };
+    }
+    if (actor.role !== "client" && actor.role !== "staff") {
+      return { ok: false as const, error: "Forbidden" };
+    }
 
-  getDb()
-    .prepare(
-      `UPDATE bookings
-       SET status = 'cancelled', cancelled_by = ?, cancelled_at = ?
-       WHERE id = ?`,
-    )
-    .run(actor.id, now.toISOString(), booking.id);
-  return { ok: true };
+    const activity = getActivityById(booking.activity_id);
+    if (!activity) return { ok: false as const, error: "Booking not found" };
+    if (hasActivityStarted(activity.date, activity.startTime, now)) {
+      return { ok: false as const, error: "Activity has already started" };
+    }
+
+    const updated = db
+      .prepare(
+        `UPDATE bookings
+         SET status = 'cancelled', cancelled_by = ?, cancelled_at = ?
+         WHERE id = ? AND status = 'active'`,
+      )
+      .run(actor.id, now.toISOString(), booking.id);
+
+    if (updated.changes === 0) {
+      return { ok: false as const, error: "Booking not found" };
+    }
+    return { ok: true as const };
+  });
+
+  return run.immediate();
 }
 
 export function listClientBookings(clientId: number) {
