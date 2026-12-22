@@ -3,6 +3,9 @@ import { cookies } from "next/headers";
 import type { SessionUser } from "@/lib/types";
 
 const COOKIE = "session";
+const SESSION_MAX_AGE_SECONDS = 60 * 60; // 1 hour
+
+type SessionPayload = SessionUser & { exp: number };
 
 function secret() {
   return process.env.SESSION_SECRET ?? "dev-assessment-secret";
@@ -12,12 +15,28 @@ function sign(payload: string) {
   return createHmac("sha256", secret()).update(payload).digest("base64url");
 }
 
-export function encodeSession(user: SessionUser): string {
-  const payload = Buffer.from(JSON.stringify(user)).toString("base64url");
-  return `${payload}.${sign(payload)}`;
+function isSessionPayload(value: unknown): value is SessionPayload {
+  if (!value || typeof value !== "object") return false;
+  const payload = value as SessionPayload;
+  return (
+    typeof payload.id === "number" &&
+    typeof payload.name === "string" &&
+    typeof payload.email === "string" &&
+    (payload.role === "client" || payload.role === "staff") &&
+    typeof payload.exp === "number"
+  );
 }
 
-export function decodeSession(token: string | undefined): SessionUser | null {
+export function encodeSession(user: SessionUser, now = Date.now()): string {
+  const payload: SessionPayload = {
+    ...user,
+    exp: Math.floor(now / 1000) + SESSION_MAX_AGE_SECONDS,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  return `${encoded}.${sign(encoded)}`;
+}
+
+export function decodeSession(token: string | undefined, now = Date.now()): SessionUser | null {
   if (!token) return null;
   const [payload, signature] = token.split(".");
   if (!payload || !signature) return null;
@@ -28,7 +47,15 @@ export function decodeSession(token: string | undefined): SessionUser | null {
     return null;
   }
   try {
-    return JSON.parse(Buffer.from(payload, "base64url").toString()) as SessionUser;
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString()) as unknown;
+    if (!isSessionPayload(parsed)) return null;
+    if (parsed.exp <= Math.floor(now / 1000)) return null;
+    return {
+      id: parsed.id,
+      name: parsed.name,
+      email: parsed.email,
+      role: parsed.role,
+    };
   } catch {
     return null;
   }
@@ -46,6 +73,7 @@ export async function setSession(user: SessionUser): Promise<void> {
     sameSite: "lax",
     path: "/",
     secure: false,
+    maxAge: SESSION_MAX_AGE_SECONDS,
   });
 }
 
